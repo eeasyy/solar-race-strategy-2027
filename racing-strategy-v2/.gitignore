@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Telemetry (용량·민감 데이터 가능 — 샘플만 별도 제공 권장)
+LOG_full.csv
+LOG_*.csv
+telemetry_log*.csv
+SteadyState*.csv
+
+# MATLAB 백업
+*.asv
+
+# IDE / OS
+.idea/
+.DS_Store
+Thumbs.db

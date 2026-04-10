@@ -1,0 +1,49 @@
+WINDOW_SIZE = 20;       % 분석할 창의 크기 (0.5초 간격이면 10초 = 20개 행)
+SPEED_TOLERANCE = 0.5;  % 허용할 속도 변화폭 (표준편차 기준, km/h)
+MIN_DURATION = 10;      % 최소 유지 시간 (초)
+DT = 0.5;               % 데이터 기록 간격 (초)
+
+MIN_ROWS = MIN_DURATION / DT; % 최소 필요 행 수
+
+speed = T.(COL_SPEED_KMH);
+power = T.(COL_MOTOR_PWR_W);
+
+% 이동 표준편차 계산 (속도가 얼마나 출렁이는지 확인)
+m_std = movstd(speed, [WINDOW_SIZE-1 0]);
+
+% 조건 설정: 표준편차가 낮고, 전력이 0보다 큰 구간 (내리막 제외)
+is_steady = (m_std < SPEED_TOLERANCE) & (power > 5) & (speed > 30);
+
+% 연속된 구간 그룹화
+stats = regionprops(is_steady, 'Area', 'PixelIdxList');
+
+% 결과 저장을 위한 구조체 초기화
+steady_intervals = [];
+count = 0;
+
+fprintf('--- 등속 구간 추출 시작 ---\n');
+
+for i = 1:length(stats)
+    % 설정한 최소 지속 시간보다 긴 구간만 선택
+    if stats(i).Area >= MIN_ROWS
+        count = count + 1;
+        idx = stats(i).PixelIdxList;
+        
+        avg_v = mean(speed(idx));
+        avg_p = mean(power(idx));
+        std_v = std(speed(idx));
+        
+        % 결과 저장
+        steady_intervals(count).start_idx = idx(1);
+        steady_intervals(count).end_idx = idx(end);
+        steady_intervals(count).avg_speed = avg_v;
+        steady_intervals(count).avg_power = avg_p;
+        
+        fprintf('[구간 %d] 인덱스: %d~%d | 평균속도: %.2f km/h | 평균파워: %.2f W (Std: %.3f)\n', ...
+                count, idx(1), idx(end), avg_v, avg_p, std_v);
+    end
+end
+
+if count == 0
+    warning('조건에 맞는 등속 구간을 찾지 못했습니다. 파라미터를 조절해보세요.');
+end
